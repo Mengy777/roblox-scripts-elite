@@ -1,7 +1,8 @@
--- Infinity Universe 0.1.5 | Creator: @BudanovPrime
+-- Infinity Universe 0.1.6 | Creator: @BudanovPrime
 -- Embedded Obsidian fork, upstream deividcomsono/Obsidian at
--- 94394938c3130a10dd5932dcf0e261224efc6cd6. Local changes: single column,
--- larger sliders, bundled symbols, no automatic downloads or global Library.
+-- 94394938c3130a10dd5932dcf0e261224efc6cd6. Prime Visuals-inspired styling,
+-- compact navigation, larger sliders, bundled icon definitions, no automatic
+-- downloads or global Library.
 --[[
 MIT License
 
@@ -33,6 +34,7 @@ if previous and type(previous.Unload) == "function" then previous.Unload() end
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local Input = game:GetService("UserInputService")
+local originalMouseBehavior, originalMouseIcon = Input.MouseBehavior, Input.MouseIconEnabled
 local player = Players.LocalPlayer
 assert(player, "Infinity Universe: LocalPlayer unavailable")
 local app = { alive = true, enabled = false, speed = 60 }
@@ -81,7 +83,11 @@ function app.Unload()
     for _, connection in ipairs(connections) do connection:Disconnect() end
     table.clear(connections)
     stopFlight()
+    if Library and Library.ShowCursorBinding then
+        pcall(function() RunService:UnbindFromRenderStep(Library.ShowCursorBinding) end)
+    end
     if Library and not Library.Unloaded then Library:Unload() end
+    Input.MouseBehavior, Input.MouseIconEnabled = originalMouseBehavior, originalMouseIcon
     if env.InfinityUniverse == app then env.InfinityUniverse = nil end
 end
 env.InfinityUniverse = app
@@ -2185,15 +2191,19 @@ function Library:SetIconModule(module: IconModule)
     SettingsIcon = Library:GetIcon("settings")
 end
 
--- Local symbols keep the fork independent of remote icon loaders.
-local Symbols = {
-    check = "✓", ["chevron-up"] = "⌃", ["move-diagonal-2"] = "↘",
-    key = "◆", move = "✥", ["square-arrow-down-left"] = "↙", x = "×",
-    settings = "⚙", feather = "✦", palette = "◉",
+-- Selected Lucide sprite coordinates used by the Prime Visuals reference.
+local Icons = {
+    check = { 400, 225 }, ["chevron-up"] = { 50, 575 }, ["move-diagonal-2"] = { 600, 575 },
+    key = { 575, 450 }, move = { 300, 875 }, ["square-arrow-down-left"] = { 575, 950 }, x = { 400, 50, 2 },
+    feather = { 425, 425 }, palette = { 825, 400 }, settings = { 525, 900 },
+    diamond = { 450, 350 }, plane = { 550, 725 }, ["sliders-horizontal"] = { 800, 700 },
+    gauge = { 775, 175 }, ["rotate-ccw"] = { 375, 975 }, power = { 800, 500 },
 }
 Library:SetIconModule({ GetAsset = function(name)
-    if not Symbols[name] then return nil end
-    return { FontFace = Font.fromEnum(Enum.Font.GothamMedium), Text = Symbols[name] }
+    local point = Icons[name]
+    if not point then return nil end
+    local asset = point[3] == 2 and "rbxassetid://96738291359702" or "rbxassetid://97854828246256"
+    return { Url = asset, ImageRectOffset = Vector2.new(point[1], point[2]), ImageRectSize = Vector2.new(24, 24) }
 end })
 
 --// Lib Functions \\--
@@ -2725,9 +2735,9 @@ function Library:MakeResizable(UI: GuiObject, DragFrame: GuiObject, Callback: ()
             local Delta = Input.Position - StartPos
             UI.Size = UDim2.new(
                 FrameSize.X.Scale,
-                math.clamp(FrameSize.X.Offset + Delta.X, Library.MinSize.X, math.max(Library.MinSize.X, 700)),
+                math.clamp(FrameSize.X.Offset + Delta.X, Library.MinSize.X, math.max(Library.MinSize.X, 900)),
                 FrameSize.Y.Scale,
-                math.clamp(FrameSize.Y.Offset + Delta.Y, Library.MinSize.Y, math.max(Library.MinSize.Y, 500))
+                math.clamp(FrameSize.Y.Offset + Delta.Y, Library.MinSize.Y, math.max(Library.MinSize.Y, 700))
             )
             if Callback then
                 Library:SafeCallback(Callback)
@@ -12622,6 +12632,8 @@ function Library:CreateWindow(WindowInfo)
     --// Window Table \\--
     local Window = {}
     local Fading = false
+    local EntranceTween
+    Library:OnUnload(function() if EntranceTween then EntranceTween:Cancel() end end)
 
     local function SetUICorner(UICorner, Corner, HalfValue)
         local Current = UICorner[Corner]
@@ -15853,6 +15865,18 @@ function Library:CreateWindow(WindowInfo)
             end)
         else
             MainFrame.Visible = Library.Toggled
+            if EntranceTween then EntranceTween:Cancel() EntranceTween = nil end
+            if Library.WindowEntranceEnabled then
+                local scale = MainFrame:FindFirstChildOfClass("UIScale")
+                if scale then
+                    scale.Scale = Library.DPIScale
+                    if Library.Toggled then
+                        scale.Scale = Library.DPIScale * 0.985
+                        EntranceTween = TweenService:Create(scale, TweenInfo.new(0.2, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Scale = Library.DPIScale })
+                        EntranceTween:Play()
+                    end
+                end
+            end
         end
 
         if WindowInfo.UnlockMouseWhileOpen then
@@ -16059,6 +16083,8 @@ function Library:CreateWindow(WindowInfo)
     end))
 
     Window.MainFrame = MainFrame
+    Window.IconHolder = WindowIcon
+    Window.TitleLabel = WindowTitle
     Library.Window = Window
 
     return Window
@@ -16882,32 +16908,105 @@ local ok, message = xpcall(function()
     Library = createObsidian()
     Library:OnUnload(function() if app.alive then app.Unload() end end)
     local palettes = {
-        ["Тёмная"] = { background = { 17, 19, 25 }, main = { 27, 30, 39 }, outline = { 46, 51, 64 }, text = { 235, 239, 247 }, accent = { 125, 85, 255 } },
-        ["Светлая"] = { background = { 237, 240, 246 }, main = { 249, 250, 253 }, outline = { 198, 205, 217 }, text = { 32, 39, 51 }, accent = { 88, 73, 200 } },
-        ["Океан"] = { background = { 17, 25, 31 }, main = { 25, 36, 44 }, outline = { 42, 60, 69 }, text = { 232, 243, 247 }, accent = { 0, 177, 174 } },
-        ["Фиолетовая"] = { background = { 26, 20, 33 }, main = { 38, 29, 49 }, outline = { 62, 46, 76 }, text = { 244, 236, 250 }, accent = { 165, 105, 255 } },
+        Obsidian = { 15, 15, 19, 160, 106, 255 },
+        Midnight = { 9, 16, 27, 70, 170, 255 },
+        Crimson = { 21, 10, 15, 235, 65, 90 },
+        Emerald = { 9, 20, 18, 60, 210, 155 },
     }
     local function rgb(values) return Color3.fromRGB(values[1], values[2], values[3]) end
-    local appearance = { theme = "Тёмная", accent = rgb(palettes["Тёмная"].accent), scale = 100, transparency = 0 }
+    local fonts = { ["Builder Sans"] = Enum.Font.BuilderSans, Gotham = Enum.Font.Gotham, Roboto = Enum.Font.Roboto, Code = Enum.Font.Code }
+    local appearance = {
+        theme = "Obsidian", accent = Color3.fromRGB(160, 106, 255), background = Color3.fromRGB(15, 15, 19),
+        text = Color3.fromRGB(235, 235, 240), customAccent = false, customBackground = false,
+        font = "Builder Sans", scale = 100, transparency = 0,
+    }
+    local alphaOriginal = setmetatable({}, { __mode = "k" })
+    local function applyTransparency()
+        if not window then return end
+        local nodes = window.MainFrame:GetDescendants()
+        nodes[#nodes + 1] = window.MainFrame
+        for _, node in ipairs(nodes) do
+            if node:IsA("GuiObject") then
+                if alphaOriginal[node] == nil then alphaOriginal[node] = node.BackgroundTransparency end
+                node.BackgroundTransparency = math.max(alphaOriginal[node], appearance.transparency / 100)
+            end
+        end
+    end
     local function applyTheme()
         local palette = palettes[appearance.theme]
         local scheme = Library.Scheme
-        scheme.BackgroundColor, scheme.MainColor = rgb(palette.background), rgb(palette.main)
-        scheme.OutlineColor, scheme.FontColor = rgb(palette.outline), rgb(palette.text)
-        scheme.AccentColor = appearance.accent
-        Library.IsLightTheme = appearance.theme == "Светлая"
+        local background = appearance.customBackground and appearance.background or rgb(palette)
+        scheme.BackgroundColor, scheme.MainColor = background, background
+        scheme.FontColor = appearance.text
+        scheme.AccentColor = appearance.customAccent and appearance.accent or Color3.fromRGB(palette[4], palette[5], palette[6])
         Library:UpdateColorsUsingRegistry()
+        applyTransparency()
     end
     applyTheme()
+    local camera = workspace.CurrentCamera
+    local viewport = camera and camera.ViewportSize or Vector2.new(1280, 720)
+    local defaultWidth = math.min(600, math.max(420, viewport.X - 64))
+    local defaultHeight = math.min(400, math.max(280, viewport.Y - 64))
+    Library.WindowEntranceEnabled = true
     window = Library:CreateWindow({
-        Title = "Infinity Universe", Footer = "@BudanovPrime", Size = UDim2.fromOffset(480, 320),
-        Center = true, AutoShow = false, Resizable = true, SingleColumn = true,
+        Title = "Infinity Universe", Footer = "@BudanovPrime", Icon = "diamond", IconSize = UDim2.fromOffset(26, 26),
+        Size = UDim2.fromOffset(defaultWidth, defaultHeight),
+        Center = true, AutoShow = false, Resizable = true, Compact = true,
         MinContainerWidth = 260, ToggleKeybind = Enum.KeyCode.RightShift,
-        Font = Enum.Font.GothamMedium, CornerRadius = 10, ShowCustomCursor = false,
-        DisableSearch = true, EnableCompacting = false, ShowMobileButtons = false,
+        Font = Enum.Font.BuilderSans, CornerRadius = 6, ShowCustomCursor = true, UnlockMouseWhileOpen = true,
+        DisableSearch = true, EnableCompacting = true, ShowMobileButtons = false,
+        Animations = { ToggleWindow = false, TabSwitch = true, Dropdown = true, Groupbox = true, KeyPicker = true },
+        TabTransitionTime = 0.16, TabSwipeFrom = "Auto", TabButtonsStyle = { Gap = 3, Padding = 8, CornerRadius = 6, Indicator = true, IndicatorWidth = 2, IndicatorHeight = 20 },
     })
-    window:SetSidebarWidth(145)
-    local flightTab = window:AddTab("Полёт", "feather")
+    Library.GroupboxTweenInfo = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+    local function make(class, parent, properties)
+        local object = Instance.new(class)
+        for key, value in pairs(properties) do object[key] = value end
+        object.Parent = parent
+        return object
+    end
+    local function makeOmega(holder)
+        local root = make("Frame", holder, { Name = "Omega", BackgroundTransparency = 1, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5) })
+        local lines = {}
+        local function segment(x, y, a, b)
+            local dx, dy = a - x, b - y
+            lines[#lines + 1] = make("Frame", root, {
+                BorderSizePixel = 0, AnchorPoint = Vector2.new(0.5, 0.5),
+                Position = UDim2.fromScale((x + a) / 2, (y + b) / 2),
+                Size = UDim2.new(math.sqrt(dx * dx + dy * dy), 0, 0, 2.4),
+                Rotation = math.deg(math.atan2(dy, dx)), BackgroundColor3 = Color3.fromRGB(160, 106, 255),
+            })
+        end
+        local x, y
+        for i = 0, 28 do
+            local angle = math.rad(215 - i * 250 / 28)
+            local a, b = 0.5 + 0.31 * math.cos(angle), 0.42 - 0.31 * math.sin(angle)
+            if x then segment(x, y, a, b) end
+            x, y = a, b
+        end
+        segment(0.246, 0.598, 0.31, 0.78) segment(0.31, 0.78, 0.13, 0.78)
+        segment(0.754, 0.598, 0.69, 0.78) segment(0.69, 0.78, 0.87, 0.78)
+        return { root = root, lines = lines }
+    end
+    window.IconHolder.Image = ""
+    local headerOmega = makeOmega(window.IconHolder)
+    local topbar = window.IconHolder.Parent.Parent
+    local brand = make("TextLabel", topbar, {
+        Name = "InfinityWordmark", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(57, 0),
+        Size = UDim2.fromOffset(205, 48), Font = Enum.Font.Arcade, TextSize = 18,
+        RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1),
+    })
+    local letters, word = {}, "Infinity Universe"
+    for i = 1, #word do
+        local color = Color3.fromHSV((i - 1) / math.max(1, #word - 1) * 0.82, 0.63, 1)
+        letters[i] = string.format('<font color="rgb(%d,%d,%d)">%s</font>', math.floor(color.R * 255), math.floor(color.G * 255), math.floor(color.B * 255), word:sub(i, i))
+    end
+    brand.Text = table.concat(letters)
+    local underline = make("Frame", brand, { BackgroundColor3 = Color3.new(1, 1, 1), BorderSizePixel = 0, Position = UDim2.new(0, 0, 0.5, 12), Size = UDim2.new(1, -12, 0, 1) })
+    local stops = {}
+    for i = 0, 6 do stops[#stops + 1] = ColorSequenceKeypoint.new(i / 6, Color3.fromHSV(i / 6, 0.75, 1)) end
+    make("UIGradient", underline, { Color = ColorSequence.new(stops) })
+    local flightTab = window:AddTab({ Name = "Полёт", Icon = "plane", Tooltip = "Полёт" })
     local flightBox = flightTab:AddGroupbox({ Side = "Left", Name = "Полёт", DisableCollapsing = true })
     local syncingSpeed = false
     local speedInput, speedSlider, flightToggle
@@ -16962,22 +17061,32 @@ local ok, message = xpcall(function()
         speedInput:SetValue("60")
         syncingSpeed = false
     end
-    local customTab = window:AddTab("Кастомизация", "palette")
+    local customTab = window:AddTab({ Name = "Кастомизация", Icon = "palette", Tooltip = "Кастомизация" })
     local custom = customTab:AddGroupbox({ Side = "Left", Name = "Оформление", DisableCollapsing = true })
+    local layout = customTab:AddGroupbox({ Side = "Right", Name = "Интерфейс", DisableCollapsing = true })
     local controls, syncingAppearance = {}, false
-    local function applyTransparency()
-        window.MainFrame.BackgroundTransparency = appearance.transparency / 100
-        Library.WindowContainer.BackgroundTransparency = appearance.transparency / 100
-    end
     controls.theme = custom:AddDropdown("InfinityTheme", {
-        Text = "Тема", Values = { "Тёмная", "Светлая", "Океан", "Фиолетовая" }, Default = "Тёмная",
+        Text = "Тема", Values = { "Obsidian", "Midnight", "Crimson", "Emerald" }, Default = "Obsidian",
         Callback = function(value)
             if syncingAppearance or not app.alive or not palettes[value] then return end
-            appearance.theme, appearance.accent = value, rgb(palettes[value].accent)
+            appearance.theme = value
             applyTheme()
-            syncingAppearance = true
-            if controls.accent then controls.accent:SetValueRGB(appearance.accent) end
-            syncingAppearance = false
+        end,
+    })
+    controls.font = custom:AddDropdown("InfinityFont", {
+        Text = "Шрифт", Values = { "Builder Sans", "Gotham", "Roboto", "Code" }, Default = "Builder Sans",
+        Callback = function(value)
+            if syncingAppearance or not app.alive or not fonts[value] then return end
+            appearance.font = value
+            Library:SetFont(fonts[value])
+        end,
+    })
+    controls.customAccent = custom:AddToggle("InfinityCustomAccent", {
+        Text = "Свой акцент", Default = false,
+        Callback = function(value)
+            if syncingAppearance or not app.alive then return end
+            appearance.customAccent = value
+            applyTheme()
         end,
     })
     controls.accent = custom:AddLabel("Цвет акцента"):AddColorPicker("InfinityAccent", {
@@ -16988,7 +17097,31 @@ local ok, message = xpcall(function()
             applyTheme()
         end,
     })
-    controls.scale = custom:AddSlider("InfinityScale", {
+    controls.customBackground = custom:AddToggle("InfinityCustomBackground", {
+        Text = "Свой фон", Default = false,
+        Callback = function(value)
+            if syncingAppearance or not app.alive then return end
+            appearance.customBackground = value
+            applyTheme()
+        end,
+    })
+    controls.background = custom:AddLabel("Цвет фона"):AddColorPicker("InfinityBackground", {
+        Default = appearance.background, Title = "Цвет фона",
+        Callback = function(color)
+            if syncingAppearance or not app.alive then return end
+            appearance.background = color
+            applyTheme()
+        end,
+    })
+    controls.text = custom:AddLabel("Цвет текста"):AddColorPicker("InfinityText", {
+        Default = appearance.text, Title = "Цвет текста",
+        Callback = function(color)
+            if syncingAppearance or not app.alive then return end
+            appearance.text = color
+            applyTheme()
+        end,
+    })
+    controls.scale = layout:AddSlider("InfinityScale", {
         Text = "Масштаб", Min = 70, Max = 130, Default = 100, Suffix = "%", HideMax = true,
         Callback = function(value)
             if syncingAppearance or not app.alive then return end
@@ -16996,8 +17129,8 @@ local ok, message = xpcall(function()
             Library:SetDPIScale(value)
         end,
     })
-    controls.transparency = custom:AddSlider("InfinityTransparency", {
-        Text = "Прозрачность", Min = 0, Max = 70, Default = 0, Suffix = "%", HideMax = true,
+    controls.transparency = layout:AddSlider("InfinityTransparency", {
+        Text = "Прозрачность", Min = 0, Max = 80, Default = 0, Suffix = "%", HideMax = true,
         Callback = function(value)
             if syncingAppearance or not app.alive then return end
             appearance.transparency = value
@@ -17005,23 +17138,21 @@ local ok, message = xpcall(function()
         end,
     })
     local function centerWindow()
-        local size = window.MainFrame.Size
-        local scale = Library.DPIScale
+        local size, scale = window.MainFrame.Size, Library.DPIScale
         window.MainFrame.Position = UDim2.new(0.5, -size.X.Offset * scale / 2, 0.5, -size.Y.Offset * scale / 2)
     end
     local function setSize(width, height)
-        window.MainFrame.Size = UDim2.fromOffset(math.clamp(width, 420, 700), math.clamp(height, 280, 500))
-        window:SetSidebarWidth(145)
+        window.MainFrame.Size = UDim2.fromOffset(math.clamp(width, 420, 900), math.clamp(height, 280, 700))
     end
-    controls.width = custom:AddSlider("InfinityWidth", {
-        Text = "Ширина окна", Min = 420, Max = 700, Default = 480, HideMax = true,
+    controls.width = layout:AddSlider("InfinityWidth", {
+        Text = "Ширина окна", Min = 420, Max = 900, Default = defaultWidth, HideMax = true,
         Callback = function(value)
             if syncingAppearance or not app.alive then return end
             setSize(value, window.MainFrame.Size.Y.Offset)
         end,
     })
-    controls.height = custom:AddSlider("InfinityHeight", {
-        Text = "Высота окна", Min = 280, Max = 500, Default = 320, HideMax = true,
+    controls.height = layout:AddSlider("InfinityHeight", {
+        Text = "Высота окна", Min = 280, Max = 700, Default = defaultHeight, HideMax = true,
         Callback = function(value)
             if syncingAppearance or not app.alive then return end
             setSize(window.MainFrame.Size.X.Offset, value)
@@ -17034,26 +17165,34 @@ local ok, message = xpcall(function()
         controls.height:SetValue(window.MainFrame.Size.Y.Offset)
         syncingAppearance = false
     end))
-    custom:AddButton({ Text = "По центру", Func = centerWindow })
-    custom:AddButton({ Text = "Сбросить оформление", Func = function()
+    layout:AddButton({ Text = "По центру", Func = centerWindow })
+    layout:AddButton({ Text = "Сбросить оформление", Func = function()
         if not app.alive then return end
         syncingAppearance = true
-        appearance.theme, appearance.accent = "Тёмная", rgb(palettes["Тёмная"].accent)
+        appearance.theme, appearance.font = "Obsidian", "Builder Sans"
+        appearance.accent, appearance.background = Color3.fromRGB(160, 106, 255), Color3.fromRGB(15, 15, 19)
+        appearance.text = Color3.fromRGB(235, 235, 240)
+        appearance.customAccent, appearance.customBackground = false, false
         appearance.scale, appearance.transparency = 100, 0
         applyTheme()
+        Library:SetFont(fonts[appearance.font])
         Library:SetDPIScale(100)
-        applyTransparency()
-        setSize(480, 320)
+        setSize(defaultWidth, defaultHeight)
         centerWindow()
         controls.theme:SetValue(appearance.theme)
+        controls.font:SetValue(appearance.font)
+        controls.customAccent:SetValue(false)
+        controls.customBackground:SetValue(false)
         controls.accent:SetValueRGB(appearance.accent)
+        controls.background:SetValueRGB(appearance.background)
+        controls.text:SetValueRGB(appearance.text)
         controls.scale:SetValue(100)
         controls.transparency:SetValue(0)
-        controls.width:SetValue(480)
-        controls.height:SetValue(320)
+        controls.width:SetValue(defaultWidth)
+        controls.height:SetValue(defaultHeight)
         syncingAppearance = false
     end })
-    local settingsTab = window:AddTab("Настройки", "settings")
+    local settingsTab = window:AddTab({ Name = "Настройки", Icon = "settings", Tooltip = "Настройки" })
     local settings = settingsTab:AddGroupbox({ Side = "Left", Name = "Управление", DisableCollapsing = true })
     settings:AddButton({ Text = "Сбросить настройки", Func = function() app.Reset() end })
     settings:AddButton({ Text = "Выгрузить скрипт", Func = function() app.Unload() end })
@@ -17062,13 +17201,25 @@ local ok, message = xpcall(function()
 
     -- A reopen button remains available on desktop and touch when the window is hidden.
     local reopen = Instance.new("TextButton")
-    reopen.Name, reopen.Text = "InfinityReopen", "Infinity Universe"
-    reopen.Size, reopen.Position = UDim2.fromOffset(145, 32), UDim2.fromOffset(16, 140)
-    reopen.BackgroundColor3, reopen.TextColor3 = Color3.fromRGB(27, 30, 39), Color3.fromRGB(235, 239, 247)
-    reopen.Font, reopen.TextSize, reopen.BorderSizePixel = Enum.Font.GothamMedium, 13, 0
+    reopen.Name, reopen.Text = "InfinityReopen", ""
+    reopen.Size, reopen.Position = UDim2.fromOffset(36, 36), UDim2.fromOffset(14, 78)
+    reopen.BackgroundColor3, reopen.BorderSizePixel = Color3.fromRGB(15, 15, 19), 0
+    reopen.AutoButtonColor = false
     reopen.ZIndex, reopen.Parent = 100, Library.ScreenGui
     local corner = Instance.new("UICorner")
-    corner.CornerRadius, corner.Parent = UDim.new(0, 8), reopen
+    corner.CornerRadius, corner.Parent = UDim.new(0, 6), reopen
+    make("UIStroke", reopen, { Color = Color3.fromRGB(160, 106, 255), Transparency = 0.35 })
+    local launcherOmega = makeOmega(reopen)
+    local elapsed, lastPaint = 0, 0
+    table.insert(connections, RunService.RenderStepped:Connect(function(dt)
+        elapsed = elapsed + dt
+        if elapsed - lastPaint < 1 / 30 then return end
+        lastPaint = elapsed
+        local mark = Library.Toggled and headerOmega or launcherOmega
+        mark.root.Rotation = (elapsed * 35) % 360
+        local color = Color3.fromHSV((elapsed / 12) % 1, 0.7, 1)
+        for _, line in ipairs(mark.lines) do line.BackgroundColor3 = color end
+    end))
     reopen.Visible = not Library.Toggled
     table.insert(connections, reopen.Activated:Connect(function() if app.alive then Library:Toggle(true) end end))
     table.insert(connections, window.MainFrame:GetPropertyChangedSignal("Visible"):Connect(function()
