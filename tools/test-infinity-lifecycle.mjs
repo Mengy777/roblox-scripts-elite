@@ -44,8 +44,8 @@ local function fakeGui()
   IsA=function(_,kind) return kind=="GuiObject" end}
 end
 local main=fakeGui()
-main.AbsolutePosition=vector(100,100) main.AbsoluteSize=vector(620,440)
-main.Size=UDim2.fromOffset(620,440) main.Position=UDim2.new(.5,0,.5,0)
+main.AbsolutePosition=vector(100,100) main.AbsoluteSize=vector(480,320)
+main.Size=UDim2.fromOffset(480,320) main.Position=UDim2.new(.5,0,.5,0)
 function main:FindFirstChild() return nil end
 function main:GetDescendants() return {} end
 Instance={new=function() local o=fakeGui() table.insert(created,o) return o end}
@@ -83,7 +83,10 @@ game={GetService=function(_,k) return services[k] end,HttpGet=function() return 
 `;
 const tests = `
 local app=savedEnv.InfinityUniverse
-assert(#tabs==2 and tabs[2].Title=="Настройки" and win.config.Author=="@BudanovPrime")
+assert(#tabs==3 and tabs[2].Title=="Кастомизация" and tabs[3].Title=="Настройки" and win.config.Author=="@BudanovPrime")
+assert(win.config.Size.X.Offset==480 and win.config.Size.Y.Offset==320)
+assert(tabs[1].widgets["Полёт"].config.Desc==nil and tabs[1].widgets["Точная скорость"].config.Desc==nil)
+assert(tabs[2].widgets["Сбросить настройки"]==nil and tabs[3].widgets["Выгрузить скрипт"]~=nil)
 local toggle=tabs[1].widgets["Полёт"]
 local inputBox=tabs[1].widgets["Точная скорость"]
 local slider=tabs[1].widgets["Скорость"]
@@ -96,9 +99,9 @@ settings["Тема"].config.Callback("Океан")
 assert(TEST_WIND.current=="InfinityUniverseCustom")
 settings["Масштаб интерфейса"]:Set(115) assert(win.scale==1.15)
 settings["Прозрачность фона"]:Set(30) assert(win.transparency==0.3)
-settings["Ширина окна"]:Set(750) assert(win.Size.X.Offset==750)
+settings["Ширина окна"]:Set(650) assert(win.Size.X.Offset==650)
 settings["Сбросить оформление"].config.Callback()
-assert(win.scale==1 and win.transparency==0 and win.Size.X.Offset==620)
+assert(win.scale==1 and win.transparency==0 and win.Size.X.Offset==480 and win.Size.Y.Offset==320)
 local function event(kind,x,y) return {UserInputType=kind,Position=vector(x,y)} end
 input.InputBegan:Fire(event(2,300,250))
 input.InputChanged:Fire(event(4,340,270))
@@ -110,13 +113,13 @@ input.InputBegan:Fire(event(1,220,210))
 input.InputChanged:Fire(event(4,250,230))
 assert(main.Position.X.Offset==40 and main.Position.Y.Offset==20)
 input.InputEnded:Fire(event(1,250,230))
-created[2].AbsolutePosition=vector(690,510) created[2].AbsoluteSize=vector(30,30)
-input.InputBegan:Fire(event(1,705,525))
-input.InputChanged:Fire(event(4,785,585))
-assert(win.Size.X.Offset==700 and win.Size.Y.Offset==500)
-input.InputEnded:Fire(event(1,785,585))
-assert(settings["Ширина окна"].Value==700 and settings["Высота окна"].Value==500)
-settings["Выгрузить скрипт"].config.Callback()
+created[2].AbsolutePosition=vector(550,390) created[2].AbsoluteSize=vector(30,30)
+input.InputBegan:Fire(event(1,565,405))
+input.InputChanged:Fire(event(4,645,465))
+assert(win.Size.X.Offset==560 and win.Size.Y.Offset==380)
+input.InputEnded:Fire(event(1,645,465))
+assert(settings["Ширина окна"].Value==560 and settings["Высота окна"].Value==380)
+tabs[3].widgets["Выгрузить скрипт"].config.Callback()
 assert(not app.alive and not app.enabled and savedEnv.InfinityUniverse==nil and destroyed==1)
 for _,c in ipairs(links) do assert(not c.Connected) end
 toggle:Set(true) inputBox:Set("2000") slider:Set(200)

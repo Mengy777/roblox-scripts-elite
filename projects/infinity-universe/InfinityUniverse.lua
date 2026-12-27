@@ -1,4 +1,4 @@
--- Infinity Universe 0.1.3 | Creator: @BudanovPrime
+-- Infinity Universe 0.1.4 | Creator: @BudanovPrime
 -- WindUI (MIT): https://github.com/Footagesus/WindUI
 local env = getgenv and getgenv() or _G
 local previous = env.InfinityUniverse
@@ -11,6 +11,8 @@ local player = Players.LocalPlayer
 assert(player, "Infinity Universe: LocalPlayer unavailable")
 
 local app = { alive = true, enabled = false, speed = 60 }
+local DEFAULT_WIDTH, DEFAULT_HEIGHT = 480, 320
+local MIN_WIDTH, MAX_WIDTH, MIN_HEIGHT, MAX_HEIGHT = 420, 700, 280, 500
 -- Numerical guard, not a claim about Roblox's achievable physical speed.
 -- Squared Vector3 components stay finite at this bound.
 local MAX_FLIGHT_SPEED = 1e18
@@ -98,7 +100,8 @@ local ok, message = xpcall(function()
     local WindUI = chunk()
     window = WindUI:CreateWindow({
         Title = "Infinity Universe", Author = "@BudanovPrime", Icon = "infinity",
-        Size = UDim2.fromOffset(620, 440), Theme = "Dark", NewElements = true,
+        Size = UDim2.fromOffset(DEFAULT_WIDTH, DEFAULT_HEIGHT), Theme = "Dark", NewElements = true,
+        SideBarWidth = 160, MinSize = Vector2.new(MIN_WIDTH, MIN_HEIGHT), MaxSize = Vector2.new(MAX_WIDTH, MAX_HEIGHT),
         Resizable = false, AutoScale = false,
         ToggleKey = Enum.KeyCode.RightShift,
         OpenButton = { Title = "Infinity Universe", Icon = "infinity", Enabled = true, Draggable = true },
@@ -110,7 +113,7 @@ local ok, message = xpcall(function()
     local main = window.UIElements.Main
     local sliders, handles = {}, {}
     local drag, syncingAppearance = nil, false
-    local appearance = { theme = "Тёмная", scale = 100, transparency = 0, width = 620, height = 440 }
+    local appearance = { theme = "Тёмная", scale = 100, transparency = 0, width = DEFAULT_WIDTH, height = DEFAULT_HEIGHT }
     local appearanceControls = {}
     local palettes = {
         ["Тёмная"] = { base = "Dark", accent = Color3.fromRGB(0, 145, 255) },
@@ -163,8 +166,8 @@ local ok, message = xpcall(function()
         syncingAppearance = false
     end
     local function setDimensions(width, height, immediate)
-        appearance.width = math.clamp(math.floor(width + 0.5), 560, 900)
-        appearance.height = math.clamp(math.floor(height + 0.5), 350, 650)
+        appearance.width = math.clamp(math.floor(width + 0.5), MIN_WIDTH, MAX_WIDTH)
+        appearance.height = math.clamp(math.floor(height + 0.5), MIN_HEIGHT, MAX_HEIGHT)
         local size = UDim2.fromOffset(appearance.width, appearance.height)
         if immediate then
             main.Size = size
@@ -290,7 +293,7 @@ local ok, message = xpcall(function()
     end))
     local tab = window:Tab({ Title = "Полёт", Icon = "feather" })
     local flightToggle = tab:Toggle({
-        Title = "Полёт", Desc = "WASD · Space вверх · Ctrl вниз", Value = false,
+        Title = "Полёт", Value = false,
         Callback = function(value)
             if not app.alive then return end
             app.enabled = value == true
@@ -316,7 +319,6 @@ local ok, message = xpcall(function()
     }))
     speedInput = tab:Input({
         Title = "Точная скорость", Value = "60", Placeholder = "Например: 1200",
-        Desc = "Любое неотрицательное число · выше 500 — вручную",
         Callback = function(value)
             if not app.alive or syncingSpeed then return end
             local number = parseSpeed(value)
@@ -341,9 +343,7 @@ local ok, message = xpcall(function()
         speedInput:Set("60")
         syncingSpeed = false
     end
-    -- Keep Settings last when adding more categories.
-    local settings = window:Tab({ Title = "Настройки", Icon = "settings" })
-    settings:Paragraph({ Title = "Оформление", Desc = "Меняй тему и размер окна. ПКМ перетаскивает окно за любую область." })
+    local customization = window:Tab({ Title = "Кастомизация", Icon = "palette" })
     local function applyTheme()
         local palette = palettes[appearance.theme]
         local theme = table.clone(WindUI:GetThemes()[palette.base])
@@ -358,7 +358,7 @@ local ok, message = xpcall(function()
     local function applyTransparency()
         window:SetBackgroundTransparency(appearance.transparency / 100)
     end
-    appearanceControls.theme = settings:Dropdown({
+    appearanceControls.theme = customization:Dropdown({
         Title = "Тема", Values = { "Тёмная", "Светлая", "Океан", "Фиолетовая" }, Value = "Тёмная",
         Callback = function(value)
             if syncingAppearance or not app.alive or not palettes[value] then return end
@@ -369,7 +369,7 @@ local ok, message = xpcall(function()
             syncingAppearance = false
         end,
     })
-    appearanceControls.accent = settings:Colorpicker({
+    appearanceControls.accent = customization:Colorpicker({
         Title = "Цвет акцента", Default = appearance.accent,
         Callback = function(color)
             if syncingAppearance or not app.alive or typeof(color) ~= "Color3" then return end
@@ -377,7 +377,7 @@ local ok, message = xpcall(function()
             applyTheme()
         end,
     })
-    appearanceControls.scale = registerSlider(settings:Slider({
+    appearanceControls.scale = registerSlider(customization:Slider({
         Title = "Масштаб интерфейса", Step = 5, Value = { Min = 70, Max = 130, Default = 100 },
         Callback = function(value)
             if syncingAppearance or not app.alive then return end
@@ -385,7 +385,7 @@ local ok, message = xpcall(function()
             if number then appearance.scale = math.clamp(number, 70, 130) applyScale() end
         end,
     }))
-    appearanceControls.transparency = registerSlider(settings:Slider({
+    appearanceControls.transparency = registerSlider(customization:Slider({
         Title = "Прозрачность фона", Step = 5, Value = { Min = 0, Max = 70, Default = 0 },
         Callback = function(value)
             if syncingAppearance or not app.alive then return end
@@ -393,16 +393,16 @@ local ok, message = xpcall(function()
             if number then appearance.transparency = math.clamp(number, 0, 70) applyTransparency() end
         end,
     }))
-    appearanceControls.width = registerSlider(settings:Slider({
-        Title = "Ширина окна", Step = 5, Value = { Min = 560, Max = 900, Default = 620 },
+    appearanceControls.width = registerSlider(customization:Slider({
+        Title = "Ширина окна", Step = 5, Value = { Min = MIN_WIDTH, Max = MAX_WIDTH, Default = DEFAULT_WIDTH },
         Callback = function(value)
             if syncingAppearance or not app.alive then return end
             local number = tonumber(value)
             if number then setDimensions(number, appearance.height, false) end
         end,
     }))
-    appearanceControls.height = registerSlider(settings:Slider({
-        Title = "Высота окна", Step = 5, Value = { Min = 350, Max = 650, Default = 440 },
+    appearanceControls.height = registerSlider(customization:Slider({
+        Title = "Высота окна", Step = 5, Value = { Min = MIN_HEIGHT, Max = MAX_HEIGHT, Default = DEFAULT_HEIGHT },
         Callback = function(value)
             if syncingAppearance or not app.alive then return end
             local number = tonumber(value)
@@ -413,7 +413,7 @@ local ok, message = xpcall(function()
         syncingAppearance = true
         appearance.theme, appearance.accent = "Тёмная", palettes["Тёмная"].accent
         appearance.scale, appearance.transparency = 100, 0
-        setDimensions(620, 440, false)
+        setDimensions(DEFAULT_WIDTH, DEFAULT_HEIGHT, false)
         applyTheme()
         applyScale()
         applyTransparency()
@@ -421,13 +421,13 @@ local ok, message = xpcall(function()
         appearanceControls.accent:Set(appearance.accent)
         appearanceControls.scale:Set(100)
         appearanceControls.transparency:Set(0)
-        appearanceControls.width:Set(620)
-        appearanceControls.height:Set(440)
+        appearanceControls.width:Set(DEFAULT_WIDTH)
+        appearanceControls.height:Set(DEFAULT_HEIGHT)
         window:SetToTheCenter()
         window.Position = UDim2.new(0.5, 0, 0.5, 0)
         syncingAppearance = false
     end
-    settings:Button({
+    customization:Button({
         Title = "По центру", Icon = "scan",
         Callback = function()
             if app.alive then
@@ -437,18 +437,17 @@ local ok, message = xpcall(function()
             end
         end,
     })
-    settings:Button({
+    customization:Button({
         Title = "Сбросить оформление", Icon = "rotate-ccw",
         Callback = function() if app.alive then resetAppearance() end end,
     })
+    local settings = window:Tab({ Title = "Настройки", Icon = "settings" })
     settings:Button({
         Title = "Сбросить настройки", Icon = "rotate-ccw",
-        Desc = "Выключить полёт и вернуть скорость 60",
         Callback = function() app.Reset() end,
     })
     settings:Button({
         Title = "Выгрузить скрипт", Icon = "power",
-        Desc = "Полностью убрать Infinity Universe",
         Callback = function() app.Unload() end,
     })
     local function down(key) return Input:IsKeyDown(key) and 1 or 0 end
