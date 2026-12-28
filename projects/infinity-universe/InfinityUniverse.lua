@@ -1,4 +1,4 @@
--- Infinity Universe 0.1.10 | Creator: @BudanovPrime
+-- Infinity Universe 0.1.11 | Creator: @BudanovPrime
 -- Embedded Obsidian fork, upstream deividcomsono/Obsidian at
 -- 94394938c3130a10dd5932dcf0e261224efc6cd6. Prime Visuals-inspired styling,
 -- compact navigation, larger sliders, bundled icon definitions, no automatic
@@ -17075,8 +17075,8 @@ local ok, message = xpcall(function()
             end
         end,
     })
-    flightBox:AddButton({
-        Text = "Сбросить скорость (60)",
+    local resetSpeedButton = flightBox:AddButton({
+        Text = "Сброс (60)", Tooltip = "Сбросить скорость до 60",
         Func = function()
             if not app.alive then return end
             app.speed = DEFAULT_FLIGHT_SPEED
@@ -17086,6 +17086,7 @@ local ok, message = xpcall(function()
             syncingSpeed = false
         end,
     })
+    resetSpeedButton.Holder.Size = UDim2.fromOffset(104, 18)
     extendedButton = flightBox:AddButton({
         Text = "Расширенные значения", Func = function()
             if not app.alive then return end
