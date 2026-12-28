@@ -1,6 +1,6 @@
 # Infinity Universe
 
-Версия 0.1.6. Единый файл `InfinityUniverse.lua` содержит приложение и адаптированный Obsidian. Путь `projects/infinity-universe/InfinityUniverse.lua` сохранён, прежний loader менять не нужно. Создатель проекта — @BudanovPrime.
+Версия 0.1.7. Единый файл `InfinityUniverse.lua` содержит приложение и адаптированный Obsidian. Путь `projects/infinity-universe/InfinityUniverse.lua` сохранён, прежний loader менять не нужно. Создатель проекта — @BudanovPrime.
 
 Оформление создано по [Prime Visuals](https://github.com/Mengy777/Prime-Script-FTAP) на основе его интерфейса. Компактная панель использует иконки вкладок «Полёт», «Кастомизация», «Настройки» и подсказки при наведении. В шапке находятся анимированная эмблема и радужная надпись Arcade. По умолчанию используется Builder Sans. В кастомизации доступны Gotham, Roboto и Code, темы Obsidian, Midnight, Crimson, Emerald, свои цвета текста, фона и акцента.
 

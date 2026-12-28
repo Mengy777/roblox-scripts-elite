@@ -7,6 +7,13 @@ const start = source.indexOf('local env = getgenv');
 const library = source.indexOf('local function createObsidian()', start);
 const app = source.indexOf('-- BEGIN INFINITY APPLICATION', library);
 if (start < 0 || library < 0 || app < 0) throw Error('Application markers missing');
+const slider = source.slice(source.indexOf('    function Funcs:AddSlider('), source.indexOf('    function Funcs:AddDropdown('));
+for (const part of ['Bar', 'Fill', 'Thumb']) {
+  if (!slider.includes('New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = ' + part + ' })'))
+    throw Error('Missing round slider corner: ' + part);
+}
+if (!source.slice(app).includes('Name = "InfinityWordmark", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(65, 0)'))
+  throw Error('Wordmark offset changed');
 const fixture = `
 local saved, tabs, widgets, links = {}, {}, {}, {}
 local function signal()

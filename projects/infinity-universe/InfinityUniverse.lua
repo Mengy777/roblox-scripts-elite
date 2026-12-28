@@ -1,4 +1,4 @@
--- Infinity Universe 0.1.6 | Creator: @BudanovPrime
+-- Infinity Universe 0.1.7 | Creator: @BudanovPrime
 -- Embedded Obsidian fork, upstream deividcomsono/Obsidian at
 -- 94394938c3130a10dd5932dcf0e261224efc6cd6. Prime Visuals-inspired styling,
 -- compact navigation, larger sliders, bundled icon definitions, no automatic
@@ -8751,21 +8751,11 @@ do
             Parent = Bar,
         })
 
-        table.insert(
-            Library.Corners,
-            New("UICorner", {
-                CornerRadius = UDim.new(0, Library.CornerRadius / 2),
-                Parent = Bar,
-            })
-        )
+        New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Bar })
+        Bar.BorderSizePixel = 0
+        Fill.BorderSizePixel = 0
 
-        table.insert(
-            Library.Corners,
-            New("UICorner", {
-                CornerRadius = UDim.new(0, Library.CornerRadius / 2),
-                Parent = Fill,
-            })
-        )
+        New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Fill })
         local Thumb = New("Frame", {
             AnchorPoint = Vector2.new(0.5, 0.5),
             Position = UDim2.fromScale(0, 0.5),
@@ -16992,7 +16982,7 @@ local ok, message = xpcall(function()
     local headerOmega = makeOmega(window.IconHolder)
     local topbar = window.IconHolder.Parent.Parent
     local brand = make("TextLabel", topbar, {
-        Name = "InfinityWordmark", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(57, 0),
+        Name = "InfinityWordmark", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(65, 0),
         Size = UDim2.fromOffset(205, 48), Font = Enum.Font.Arcade, TextSize = 18,
         RichText = true, TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = Color3.new(1, 1, 1),
     })
