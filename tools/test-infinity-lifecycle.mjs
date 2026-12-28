@@ -8,10 +8,9 @@ const library = source.indexOf('local function createObsidian()', start);
 const app = source.indexOf('-- BEGIN INFINITY APPLICATION', library);
 if (start < 0 || library < 0 || app < 0) throw Error('Application markers missing');
 const slider = source.slice(source.indexOf('    function Funcs:AddSlider('), source.indexOf('    function Funcs:AddDropdown('));
-for (const part of ['Bar', 'Fill', 'Thumb']) {
-  if (!slider.includes('New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = ' + part + ' })'))
-    throw Error('Missing round slider corner: ' + part);
-}
+if (!slider.includes('Info.Compact and 15 or 33') || !slider.includes('Parent = Bar,') ||
+    !slider.includes('Parent = Fill,') || slider.includes('local Thumb ='))
+  throw Error('Native slider layout changed');
 if (!source.slice(app).includes('Name = "InfinityWordmark", BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(65, 0)'))
   throw Error('Wordmark offset changed');
 const fixture = `
@@ -98,6 +97,7 @@ local function createObsidian() return lib end
 const tests = `
 local app=saved.InfinityUniverse
 assert(app.alive and not app.enabled and lib.Toggled and #tabs==3 and tabs[1].shown)
+assert(tabs[1].Name=='Функции')
 assert(lib.windowInfo.Compact and lib.windowInfo.ShowCustomCursor and lib.windowInfo.Font==Enum.Font.BuilderSans
  and lib.windowInfo.ToggleKeybind==Enum.KeyCode.RightShift)
 assert(widgets.InfinitySpeed.info.FormatDisplayValue(nil,speedToPosition(60))=='60')

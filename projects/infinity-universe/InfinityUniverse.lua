@@ -1,4 +1,4 @@
--- Infinity Universe 0.1.7 | Creator: @BudanovPrime
+-- Infinity Universe 0.1.8 | Creator: @BudanovPrime
 -- Embedded Obsidian fork, upstream deividcomsono/Obsidian at
 -- 94394938c3130a10dd5932dcf0e261224efc6cd6. Prime Visuals-inspired styling,
 -- compact navigation, larger sliders, bundled icon definitions, no automatic
@@ -8674,7 +8674,7 @@ do
 
         local Holder = New("Frame", {
             BackgroundTransparency = 1,
-            Size = UDim2.new(1, 0, 0, Info.Compact and 24 or 46),
+            Size = UDim2.new(1, 0, 0, Info.Compact and 15 or 33),
             Visible = Slider.Visible,
             Parent = Container,
         })
@@ -8683,7 +8683,7 @@ do
         if not Info.Compact then
             SliderLabel = New("TextLabel", {
                 BackgroundTransparency = 1,
-                Size = UDim2.new(1, -70, 0, 19),
+                Size = UDim2.new(1, 0, 0, 14),
                 Text = Slider.Text,
                 TextSize = 14,
                 TextXAlignment = Enum.TextXAlignment.Left,
@@ -8696,7 +8696,7 @@ do
             AnchorPoint = Vector2.new(0, 1),
             BackgroundColor3 = "MainColor",
             Position = UDim2.fromScale(0, 1),
-            Size = UDim2.new(1, 0, 0, 22),
+            Size = UDim2.new(1, 0, 0, 15),
             Text = "",
             Parent = Holder,
         })
@@ -8708,21 +8708,18 @@ do
 
         local DisplayLabel = New("TextLabel", {
             BackgroundTransparency = 1,
-            AnchorPoint = Vector2.new(1, 0),
-            Position = UDim2.new(1, 0, 0, 0),
-            Size = UDim2.fromOffset(66, 19),
-            TextXAlignment = Enum.TextXAlignment.Right,
+            Size = UDim2.fromScale(1, 1),
             Text = "",
             TextSize = 14,
-            TextColor3 = "AccentColor",
             ZIndex = Bar.ZIndex + 2,
-            Parent = Info.Compact and Bar or Holder,
+            Parent = Bar,
         })
-        if Info.Compact then
-            DisplayLabel.Position = UDim2.fromScale(0.5, 0)
-            DisplayLabel.AnchorPoint = Vector2.new(0.5, 0.5)
-            DisplayLabel.TextXAlignment = Enum.TextXAlignment.Center
-        end
+        New("UIStroke", {
+            ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+            Color = GetTextStrokeColor,
+            LineJoinMode = Enum.LineJoinMode.Miter,
+            Parent = DisplayLabel,
+        })
 
         local InputTextBox
         if Info.AllowRightClickInput then
@@ -8751,22 +8748,21 @@ do
             Parent = Bar,
         })
 
-        New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Bar })
-        Bar.BorderSizePixel = 0
-        Fill.BorderSizePixel = 0
+        table.insert(
+            Library.Corners,
+            New("UICorner", {
+                CornerRadius = UDim.new(0, Library.CornerRadius / 2),
+                Parent = Bar,
+            })
+        )
 
-        New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Fill })
-        local Thumb = New("Frame", {
-            AnchorPoint = Vector2.new(0.5, 0.5),
-            Position = UDim2.fromScale(0, 0.5),
-            Size = UDim2.fromOffset(15, 15),
-            BackgroundColor3 = "FontColor",
-            BorderSizePixel = 0,
-            ZIndex = Bar.ZIndex + 3,
-            Parent = Bar,
-        })
-        New("UICorner", { CornerRadius = UDim.new(1, 0), Parent = Thumb })
-        New("UIStroke", { Color = "AccentColor", Thickness = 2, Parent = Thumb })
+        table.insert(
+            Library.Corners,
+            New("UICorner", {
+                CornerRadius = UDim.new(0, Library.CornerRadius / 2),
+                Parent = Fill,
+            })
+        )
 
         function Slider:UpdateColors()
             if Library.Unloaded then
@@ -8819,7 +8815,6 @@ do
 
             local X = (Slider.Value - Slider.Min) / (Slider.Max - Slider.Min)
             Fill.Size = UDim2.fromScale(X, 1)
-            Thumb.Position = UDim2.fromScale(X, 0.5)
         end
 
         function Slider:OnChanged(Func)
@@ -16996,7 +16991,7 @@ local ok, message = xpcall(function()
     local stops = {}
     for i = 0, 6 do stops[#stops + 1] = ColorSequenceKeypoint.new(i / 6, Color3.fromHSV(i / 6, 0.75, 1)) end
     make("UIGradient", underline, { Color = ColorSequence.new(stops) })
-    local flightTab = window:AddTab({ Name = "Полёт", Icon = "plane", Tooltip = "Полёт" })
+    local flightTab = window:AddTab({ Name = "Функции", Icon = "sliders-horizontal", Tooltip = "Функции" })
     local flightBox = flightTab:AddGroupbox({ Side = "Left", Name = "Полёт", DisableCollapsing = true })
     local syncingSpeed = false
     local speedInput, speedSlider, flightToggle
