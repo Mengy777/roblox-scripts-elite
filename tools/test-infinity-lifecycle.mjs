@@ -129,6 +129,13 @@ widgets['Расширенные значения'].info.Func()
 assert(not app.extended and positionToSpeed(1000)==500 and app.speed==10000000)
 assert(widgets.InfinitySpeed.displayed=='500','range change did not refresh the slider label')
 assert(widgets.InfinityExactSpeed.Value=='1e7')
+widgets['Расширенные значения'].info.Func()
+widgets.InfinityNoclip:SetValue(true)
+widgets['Сбросить скорость (60)'].info.Func()
+assert(app.speed==60 and app.extended and app.noclip and app.enabled)
+assert(widgets.InfinitySpeed.Value==speedToPosition(60) and widgets.InfinityExactSpeed.Value=='60')
+widgets.InfinityNoclip:SetValue(false)
+widgets['Расширенные значения'].info.Func()
 local function part(value)
  local p={CanCollide=value}
  function p:IsA(class) return class=='BasePart' end

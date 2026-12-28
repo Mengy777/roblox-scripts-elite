@@ -1,4 +1,4 @@
--- Infinity Universe 0.1.9 | Creator: @BudanovPrime
+-- Infinity Universe 0.1.10 | Creator: @BudanovPrime
 -- Embedded Obsidian fork, upstream deividcomsono/Obsidian at
 -- 94394938c3130a10dd5932dcf0e261224efc6cd6. Prime Visuals-inspired styling,
 -- compact navigation, larger sliders, bundled icon definitions, no automatic
@@ -37,7 +37,8 @@ local Input = game:GetService("UserInputService")
 local originalMouseBehavior, originalMouseIcon = Input.MouseBehavior, Input.MouseIconEnabled
 local player = Players.LocalPlayer
 assert(player, "Infinity Universe: LocalPlayer unavailable")
-local app = { alive = true, enabled = false, noclip = false, extended = false, speed = 60 }
+local DEFAULT_FLIGHT_SPEED = 60
+local app = { alive = true, enabled = false, noclip = false, extended = false, speed = DEFAULT_FLIGHT_SPEED }
 local MAX_FLIGHT_SPEED = 1e18
 local function parseSpeed(value)
     local text = tostring(value):match("^%s*(.-)%s*$")
@@ -17042,7 +17043,7 @@ local ok, message = xpcall(function()
         end,
     })
     speedSlider = flightBox:AddSlider("InfinitySpeed", {
-        Text = "Скорость", Min = 0, Max = 1000, Default = speedToPosition(60), Rounding = 0, HideMax = true,
+        Text = "Скорость", Min = 0, Max = 1000, Default = speedToPosition(DEFAULT_FLIGHT_SPEED), Rounding = 0, HideMax = true,
         FormatDisplayValue = function(_, position) return tostring(positionToSpeed(position)) end,
         Callback = function(position)
             if not app.alive or syncingSpeed then return end
@@ -17055,8 +17056,8 @@ local ok, message = xpcall(function()
         end,
     })
     speedInput = flightBox:AddInput("InfinityExactSpeed", {
-        Text = "Точная скорость", Default = "60", Placeholder = "1200", Finished = true,
-        ClearTextOnFocus = false, AllowEmpty = false, EmptyReset = "60",
+        Text = "Точная скорость", Default = tostring(DEFAULT_FLIGHT_SPEED), Placeholder = "1200", Finished = true,
+        ClearTextOnFocus = false, AllowEmpty = false, EmptyReset = tostring(DEFAULT_FLIGHT_SPEED),
         Callback = function(value)
             if not app.alive or syncingSpeed then return end
             local number = parseSpeed(value)
@@ -17072,6 +17073,17 @@ local ok, message = xpcall(function()
                 speedInput:SetValue(tostring(app.speed))
                 syncingSpeed = false
             end
+        end,
+    })
+    flightBox:AddButton({
+        Text = "Сбросить скорость (60)",
+        Func = function()
+            if not app.alive then return end
+            app.speed = DEFAULT_FLIGHT_SPEED
+            syncingSpeed = true
+            speedSlider:SetValue(speedToPosition(DEFAULT_FLIGHT_SPEED))
+            speedInput:SetValue(tostring(DEFAULT_FLIGHT_SPEED))
+            syncingSpeed = false
         end,
     })
     extendedButton = flightBox:AddButton({
@@ -17096,16 +17108,16 @@ local ok, message = xpcall(function()
     })
     function app.Reset()
         if not app.alive then return end
-        app.enabled, app.noclip, app.extended, app.speed = false, false, false, 60
+        app.enabled, app.noclip, app.extended, app.speed = false, false, false, DEFAULT_FLIGHT_SPEED
         stopNoclip()
         stopFlight()
         syncingSpeed = true
         flightToggle:SetValue(false)
         noclipToggle:SetValue(false)
         extendedButton:SetText("Расширенные значения")
-        speedSlider:SetValue(speedToPosition(60))
+        speedSlider:SetValue(speedToPosition(DEFAULT_FLIGHT_SPEED))
         speedSlider:Display()
-        speedInput:SetValue("60")
+        speedInput:SetValue(tostring(DEFAULT_FLIGHT_SPEED))
         syncingSpeed = false
     end
     local customTab = window:AddTab({ Name = "Кастомизация", Icon = "palette", Tooltip = "Кастомизация" })
