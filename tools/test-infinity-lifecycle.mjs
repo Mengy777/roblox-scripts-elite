@@ -45,7 +45,7 @@ function getgenv() return saved end
 local input={InputBegan=signal(),InputChanged=signal(),InputEnded=signal(),WindowFocusReleased=signal(),mouse=vector(200,200)}
 function input:GetMouseLocation() return self.mouse end
 local player={CharacterRemoving=signal()}
-local services={Players={LocalPlayer=player},RunService={Heartbeat=signal(),RenderStepped=signal()},UserInputService=input,
+local services={Players={LocalPlayer=player},RunService={Heartbeat=signal(),RenderStepped=signal(),PreSimulation=signal()},UserInputService=input,
  GuiService={GetGuiInset=function() return vector(0,0) end}}
 function gameGet(_,name) return services[name] end
 game={GetService=gameGet}
@@ -62,6 +62,8 @@ local function widget(id,info)
  local w={Value=info.Default,info=info}
  function w:SetValue(v) self.Value=v if self.info.Callback then self.info.Callback(v) end end
  function w:SetValueRGB(v) self:SetValue(v) end
+ function w:SetText(v) self.Text=v end
+ function w:Display() self.displayed=self.info.FormatDisplayValue and self.info.FormatDisplayValue(self,self.Value) end
  widgets[id]=w return w
 end
 local function group()
@@ -110,6 +112,55 @@ widgets.InfinityExactSpeed:SetValue('1200')
 assert(app.speed==1200 and widgets.InfinitySpeed.Value==1000)
 widgets.InfinityExactSpeed:SetValue('bad')
 assert(app.speed==1200 and widgets.InfinityExactSpeed.Value=='1200' and lib.notified)
+widgets['Расширенные значения'].info.Func()
+assert(app.extended and positionToSpeed(1000)==200000 and positionToSpeed(600)==100)
+local previousSpeed=0
+for position=0,1000 do
+ local speed=positionToSpeed(position)
+ assert(speed>=previousSpeed and speed>=5 and speed<=200000)
+ previousSpeed=speed
+end
+assert(app.speed==1200 and widgets.InfinityExactSpeed.Value=='1200')
+widgets.InfinitySpeed:SetValue(1000)
+assert(app.speed==200000 and widgets.InfinityExactSpeed.Value=='200000')
+widgets.InfinityExactSpeed:SetValue('1e7')
+assert(app.speed==10000000 and widgets.InfinitySpeed.Value==1000)
+widgets['Расширенные значения'].info.Func()
+assert(not app.extended and positionToSpeed(1000)==500 and app.speed==10000000)
+assert(widgets.InfinitySpeed.displayed=='500','range change did not refresh the slider label')
+assert(widgets.InfinityExactSpeed.Value=='1e7')
+local function part(value)
+ local p={CanCollide=value}
+ function p:IsA(class) return class=='BasePart' end
+ return p
+end
+local function character(parts)
+ local c={DescendantAdded=signal(),DescendantRemoving=signal()}
+ function c:GetDescendants() return parts end
+ return c
+end
+local solid,ghost=part(true),part(false)
+player.Character=character({solid,ghost})
+widgets.InfinityNoclip:SetValue(true)
+assert(app.noclip and not solid.CanCollide and not ghost.CanCollide)
+solid.CanCollide=true services.RunService.PreSimulation:Fire()
+assert(not solid.CanCollide)
+local late=part(true)
+player.Character.DescendantAdded:Fire(late) assert(not late.CanCollide)
+player.Character.DescendantRemoving:Fire(late) assert(late.CanCollide)
+widgets.InfinityNoclip:SetValue(false)
+assert(solid.CanCollide and not ghost.CanCollide and app.enabled,'Noclip interfered with flight')
+widgets.InfinityNoclip:SetValue(true)
+player.CharacterRemoving:Fire(player.Character)
+assert(solid.CanCollide and not ghost.CanCollide)
+local replacement=part(true)
+player.Character=character({replacement})
+services.RunService.PreSimulation:Fire()
+assert(not replacement.CanCollide and app.noclip)
+widgets.InfinityFlight:SetValue(false)
+assert(app.noclip and not replacement.CanCollide,'flight toggle disabled Noclip')
+widgets['Расширенные значения'].info.Func()
+assert(app.extended)
 widgets.InfinityTheme:SetValue('Midnight')
 widgets.InfinityFont:SetValue('Code') assert(lib.font==Enum.Font.Code)
 widgets.InfinityCustomAccent:SetValue(true) assert(lib.Scheme.AccentColor==widgets.InfinityAccent.Value)
@@ -122,14 +173,17 @@ frame.Size=UDim2.fromOffset(600,400) sizeChanged:Fire()
 assert(widgets.InfinityWidth.Value==600 and widgets.InfinityHeight.Value==400)
 widgets['Сбросить настройки'].info.Func()
 assert(not app.enabled and app.speed==60 and widgets.InfinityExactSpeed.Value=='60')
+assert(not app.noclip and not app.extended and replacement.CanCollide)
 local initial=frame.Position
 input.InputBegan:Fire({UserInputType=2})
 input.mouse=vector(240,220)
 input.InputChanged:Fire({UserInputType=3})
 assert(frame.Position.X.Offset==initial.X.Offset+40 and frame.Position.Y.Offset==initial.Y.Offset+20)
 input.InputEnded:Fire({UserInputType=2})
+widgets.InfinityNoclip:SetValue(true) assert(not replacement.CanCollide)
 widgets['Выгрузить скрипт'].info.Func()
 assert(not app.alive and lib.Unloaded and saved.InfinityUniverse==nil)
+assert(replacement.CanCollide,'unload did not restore collisions')
 for _,c in ipairs(links) do assert(not c.Connected) end
 app.Unload()
 return 'PASS: Obsidian adapter mock, speed mapping, settings and unload'

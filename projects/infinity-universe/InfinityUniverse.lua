@@ -1,4 +1,4 @@
--- Infinity Universe 0.1.8 | Creator: @BudanovPrime
+-- Infinity Universe 0.1.9 | Creator: @BudanovPrime
 -- Embedded Obsidian fork, upstream deividcomsono/Obsidian at
 -- 94394938c3130a10dd5932dcf0e261224efc6cd6. Prime Visuals-inspired styling,
 -- compact navigation, larger sliders, bundled icon definitions, no automatic
@@ -37,7 +37,7 @@ local Input = game:GetService("UserInputService")
 local originalMouseBehavior, originalMouseIcon = Input.MouseBehavior, Input.MouseIconEnabled
 local player = Players.LocalPlayer
 assert(player, "Infinity Universe: LocalPlayer unavailable")
-local app = { alive = true, enabled = false, speed = 60 }
+local app = { alive = true, enabled = false, noclip = false, extended = false, speed = 60 }
 local MAX_FLIGHT_SPEED = 1e18
 local function parseSpeed(value)
     local text = tostring(value):match("^%s*(.-)%s*$")
@@ -50,16 +50,53 @@ local function parseSpeed(value)
     return math.min(number, MAX_FLIGHT_SPEED)
 end
 local function speedToPosition(speed)
-    speed = math.clamp(speed, 5, 500)
+    local maximum = app.extended and 200000 or 500
+    speed = math.clamp(speed, 5, maximum)
     if speed <= 100 then return math.floor((speed - 5) / 95 * 600 + 0.5) end
-    return math.floor(600 + (speed - 100) / 400 * 400 + 0.5)
+    return math.floor(600 + (speed - 100) / (maximum - 100) * 400 + 0.5)
 end
 local function positionToSpeed(position)
     position = math.clamp(position, 0, 1000)
     if position <= 600 then return math.floor(5 + position / 600 * 95 + 0.5) end
-    return math.floor(100 + (position - 600) / 400 * 400 + 0.5)
+    local maximum = app.extended and 200000 or 500
+    return math.floor(100 + (position - 600) / 400 * (maximum - 100) + 0.5)
 end
 local connections, flight, Library, window = {}, nil, nil, nil
+local noclipCharacter, noclipParts, noclipLinks = nil, {}, {}
+local function restoreNoclipPart(part)
+    local original = noclipParts[part]
+    if original == nil then return end
+    noclipParts[part] = nil
+    part.CanCollide = original
+end
+local function stopNoclip()
+    for _, connection in ipairs(noclipLinks) do connection:Disconnect() end
+    table.clear(noclipLinks)
+    for part in pairs(noclipParts) do restoreNoclipPart(part) end
+    noclipCharacter = nil
+end
+local function updateNoclip()
+    if not app.alive or not app.noclip then return end
+    local character = player.Character
+    if character ~= noclipCharacter then
+        stopNoclip()
+        noclipCharacter = character
+        if character then
+            local function track(part)
+                if part:IsA("BasePart") then
+                    if noclipParts[part] == nil then noclipParts[part] = part.CanCollide end
+                    part.CanCollide = false
+                end
+            end
+            table.insert(noclipLinks, character.DescendantAdded:Connect(track))
+            table.insert(noclipLinks, character.DescendantRemoving:Connect(restoreNoclipPart))
+            for _, part in ipairs(character:GetDescendants()) do track(part) end
+        end
+    end
+    for part in pairs(noclipParts) do
+        if part.CanCollide then part.CanCollide = false end
+    end
+end
 local function stopFlight()
     local old = flight
     flight = nil
@@ -79,9 +116,10 @@ local function stopFlight()
 end
 function app.Unload()
     if not app.alive then return end
-    app.alive, app.enabled = false, false
+    app.alive, app.enabled, app.noclip = false, false, false
     for _, connection in ipairs(connections) do connection:Disconnect() end
     table.clear(connections)
+    stopNoclip()
     stopFlight()
     if Library and Library.ShowCursorBinding then
         pcall(function() RunService:UnbindFromRenderStep(Library.ShowCursorBinding) end)
@@ -16994,7 +17032,7 @@ local ok, message = xpcall(function()
     local flightTab = window:AddTab({ Name = "Функции", Icon = "sliders-horizontal", Tooltip = "Функции" })
     local flightBox = flightTab:AddGroupbox({ Side = "Left", Name = "Полёт", DisableCollapsing = true })
     local syncingSpeed = false
-    local speedInput, speedSlider, flightToggle
+    local speedInput, speedSlider, flightToggle, extendedButton, noclipToggle
     flightToggle = flightBox:AddToggle("InfinityFlight", {
         Text = "Полёт", Default = false,
         Callback = function(value)
@@ -17036,13 +17074,37 @@ local ok, message = xpcall(function()
             end
         end,
     })
+    extendedButton = flightBox:AddButton({
+        Text = "Расширенные значения", Func = function()
+            if not app.alive then return end
+            app.extended = not app.extended
+            syncingSpeed = true
+            speedSlider:SetValue(speedToPosition(app.speed))
+            speedSlider:Display()
+            syncingSpeed = false
+            extendedButton:SetText(app.extended and "Расширенные значения ✓" or "Расширенные значения")
+        end,
+    })
+    local noclipBox = flightTab:AddGroupbox({ Side = "Right", Name = "Noclip", DisableCollapsing = true })
+    noclipToggle = noclipBox:AddToggle("InfinityNoclip", {
+        Text = "Noclip", Default = false,
+        Callback = function(value)
+            if not app.alive then return end
+            app.noclip = value == true
+            if app.noclip then updateNoclip() else stopNoclip() end
+        end,
+    })
     function app.Reset()
         if not app.alive then return end
-        app.enabled, app.speed = false, 60
+        app.enabled, app.noclip, app.extended, app.speed = false, false, false, 60
+        stopNoclip()
         stopFlight()
         syncingSpeed = true
         flightToggle:SetValue(false)
+        noclipToggle:SetValue(false)
+        extendedButton:SetText("Расширенные значения")
         speedSlider:SetValue(speedToPosition(60))
+        speedSlider:Display()
         speedInput:SetValue("60")
         syncingSpeed = false
     end
@@ -17250,7 +17312,11 @@ local ok, message = xpcall(function()
     end))
     table.insert(connections, Input.WindowFocusReleased:Connect(function() drag = nil end))
     local function down(key) return Input:IsKeyDown(key) and 1 or 0 end
-    table.insert(connections, player.CharacterRemoving:Connect(stopFlight))
+    table.insert(connections, player.CharacterRemoving:Connect(function()
+        stopFlight()
+        stopNoclip()
+    end))
+    table.insert(connections, RunService.PreSimulation:Connect(updateNoclip))
     table.insert(connections, RunService.Heartbeat:Connect(function()
         if not app.alive or not app.enabled then return end
         local character = player.Character
