@@ -17075,18 +17075,27 @@ local ok, message = xpcall(function()
             end
         end,
     })
+    local function applyFlightSpeed(value)
+        if not app.alive then return end
+        app.speed = value
+        syncingSpeed = true
+        speedSlider:SetValue(speedToPosition(value))
+        speedInput:SetValue(tostring(value))
+        syncingSpeed = false
+    end
     local resetSpeedButton = flightBox:AddButton({
         Text = "Сброс (60)", Tooltip = "Сбросить скорость до 60",
-        Func = function()
-            if not app.alive then return end
-            app.speed = DEFAULT_FLIGHT_SPEED
-            syncingSpeed = true
-            speedSlider:SetValue(speedToPosition(DEFAULT_FLIGHT_SPEED))
-            speedInput:SetValue(tostring(DEFAULT_FLIGHT_SPEED))
-            syncingSpeed = false
-        end,
+        Func = function() applyFlightSpeed(DEFAULT_FLIGHT_SPEED) end,
     })
-    resetSpeedButton.Holder.Size = UDim2.fromOffset(104, 18)
+    resetSpeedButton.Holder.Size = UDim2.new(1, 0, 0, 18)
+    resetSpeedButton:AddButton({
+        Text = "Мин. (1)", Tooltip = "Минимальная скорость полёта — 1",
+        Func = function() applyFlightSpeed(1) end,
+    })
+    resetSpeedButton:AddButton({
+        Text = "Макс.", Tooltip = "Максимальная скорость полёта — 200000",
+        Func = function() applyFlightSpeed(200000) end,
+    })
     extendedButton = flightBox:AddButton({
         Text = "Расширенные значения", Func = function()
             if not app.alive then return end

@@ -74,7 +74,7 @@ local function group()
  function g:AddLabel(text)
   return {AddColorPicker=function(_,id,info) return widget(id,info) end}
  end
- function g:AddButton(info) local w=widget(info.Text,info) w.Holder={} return w end
+ function g:AddButton(info) local w=widget(info.Text,info) w.Holder={} function w:AddButton(child) return widget(child.Text,child) end return w end
  return g
 end
 function win:AddTab(name)
@@ -132,7 +132,7 @@ assert(widgets.InfinityExactSpeed.Value=='1e7')
 widgets['Расширенные значения'].info.Func()
 widgets.InfinityNoclip:SetValue(true)
 local resetButton=widgets['Сброс (60)']
-assert(resetButton.Holder.Size.X.Offset==104 and resetButton.Holder.Size.Y.Offset==18)
+assert(resetButton.Holder.Size.X.Scale==1 and resetButton.Holder.Size.Y.Offset==18)
 resetButton.info.Func()
 assert(app.speed==60 and app.extended and app.noclip and app.enabled)
 assert(widgets.InfinitySpeed.Value==speedToPosition(60) and widgets.InfinityExactSpeed.Value=='60')
